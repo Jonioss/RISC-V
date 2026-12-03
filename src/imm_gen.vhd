@@ -1,0 +1,34 @@
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity imm_gen is
+    port(op: in std_logic_vector(31 downto 0);
+    imm: out std_logic_vector(31 downto 0));
+end entity imm_gen;
+
+architecture rtl of imm_gen is
+    constant I: std_logic_vector(6 downto 0) := "0010011";
+    constant LD: std_logic_vector(6 downto 0) := "0000011";
+    constant ST: std_logic_vector(6 downto 0) := "0100011";
+    constant BR: std_logic_vector(6 downto 0) := "1100011";
+    constant JL: std_logic_vector(6 downto 0) := "1101111";
+    constant JLR: std_logic_vector(6 downto 0) := "1100111";
+    constant LUI: std_logic_vector(6 downto 0) := "0110111";
+begin
+    process(op) begin
+        case op(6 downto 0) is
+            when I | LD | JLR =>
+                imm <= std_logic_vector'(19 downto 0 => op(31)) & op(31 downto 20); -- op(31) is sign
+            when ST =>
+                imm <= std_logic_vector'(19 downto 0 => op(31)) & op(31 downto 25) & op(11 downto 7);
+            when BR =>
+                imm <= std_logic_vector'(18 downto 0 => op(31)) & op(31) & op(7) & op(30 downto 25) & op(11 downto 8) & '0';
+            when LUI =>
+                imm <= op(31 downto 12) & x"000";
+            when JL =>
+                imm <= std_logic_vector'(10 downto 0 => op(31)) & op(31) & op(19 downto 12) & op(20) & op(30 downto 21) & '0';
+            when others =>
+                imm <= (others => '0');
+        end case;
+    end process;
+end architecture;
