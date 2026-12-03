@@ -4,3 +4,7 @@ riscv
 *.jou
 *.log
 *.wlf
+transcript
+Makefile
+run_settings.sh
+.gitignore
