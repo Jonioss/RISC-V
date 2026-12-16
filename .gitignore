@@ -6,3 +6,4 @@ riscv
 *.wlf
 run_settings.sh
 transcript
+work
