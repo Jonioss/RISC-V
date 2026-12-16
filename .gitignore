@@ -5,3 +5,4 @@ riscv
 *.log
 *.wlf
 run_settings.sh
+transcript
