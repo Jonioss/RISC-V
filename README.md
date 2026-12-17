@@ -231,7 +231,7 @@ Add all files in `src/design/` as design sources and set their file type to **VH
 
 ## Test programs
 
-### 1. `program.hex`: every instruction format
+### 1. `programs/program.hex`: every instruction format
 
 A 12-instruction program that uses R, I, S, B, U and J instructions:
 
