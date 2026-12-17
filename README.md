@@ -195,7 +195,7 @@ VHDL-2008 is required: `imem.vhd` uses `hread` on a `std_logic_vector`, and the 
 
 ### Questa / ModelSim
 
-Set up the tool paths (see `run_settings.sh` for an example), then from the repository root:
+Set up the tool paths, then from the repository root:
 
 ```bash
 make top            # compile all design sources and open top in the GUI
@@ -219,7 +219,7 @@ Self-checking testbenches for all units coming soon.
 
 | Testbench | Checks |
 |---|---|
-| `tb_barrelshifter.vhd` | every shift amount in every mode (SLL, SRL, SRA) |
+| `tb_barrelshifter.vhd` | every mode (SLL, SRL, SRA) |
 
 ### Vivado
 
@@ -407,7 +407,6 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 ├── docs/images/       screenshots used in this README
 ├── docs/specs/ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
 ├── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
-└── run_settings.sh    example environment setup for Questa and Vivado
 ```
 
 ---
