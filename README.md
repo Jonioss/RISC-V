@@ -342,7 +342,6 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 ## Roadmap
 
 - [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `ALU_spec.pdf`.
-- [x] **Self-checking testbenches** for the barrel shifter, ALU and ALU control.
 - [ ] **All branches**: `blt`, `bge`, `bltu`, `bgeu`, with `branch = B and (zero xor funct3[0] xor funct3[2])`.
 - [ ] **Self-checking testbench for the full CPU** (compare register values after each test program).
 - [ ] **Byte and halfword loads/stores** and `auipc`, completing RV32I.

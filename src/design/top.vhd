@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 
 entity top is
     -- TOP FUNCTION --
-    generic(FILENAME: string := "program.hex"); -- PROGRAM TO TEST
+    generic(FILENAME: string := "programs/alu_test.hex"); -- PROGRAM TO TEST
     port(clk, rst: in std_logic; -- CLOCK, RESET SIGNALS
     pc_out, instr_out, alu_out: out std_logic_vector(31 downto 0); -- DEBUG OUTPUTS
     ovf: out std_logic); -- DEBUG OUTPUT OVERFLOW
@@ -52,6 +52,6 @@ begin
     pc_out <= pc;
     instr_out <= instr;
     alu_out <= alu_res;
-    
+
 end architecture rtl;
 
