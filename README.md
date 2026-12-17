@@ -215,7 +215,7 @@ vsim -gFILENAME=programs/alu_test.hex -voptargs=+acc work.top
 
 ### Testbenches
 
-All testbenches are self-checking: they print one `FAIL` line per mismatch and a summary at the end.
+Self-checking testbenches for all units coming soon.
 
 | Testbench | Checks |
 |---|---|
