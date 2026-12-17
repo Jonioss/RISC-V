@@ -10,20 +10,58 @@ entity alu is
 end entity alu;
 
 architecture rtl of alu is
-    signal and_res, or_res, fin_b, lt_res, res_tmp: std_logic_vector(31 downto 0);
-    signal add_ab, fin_add: std_logic_vector(32 downto 0);
+    
+    -- INTERMEDIATE SIGNALS --
+    signal a_add_sub_b, a_shift_b, a_slt_b, a_xor_b, a_or_b, a_and_b, b_fin: std_logic_vector(31 downto 0);
+    signal adr_0, adr_1, a_slt_tmp, b_slt_tmp: std_logic_vector(32 downto 0);
+    signal a_slt_ext, b_slt_ext: std_logic;
+
+    -- BARRELSHIFTER COMPONENT --
+    component barrelshifter is
+        port(a: in std_logic_vector(31 downto 0);
+            b: in std_logic_vector(4 downto 0);
+            c: in std_logic_vector(1 downto 0);
+            outp: out std_logic_vector(31 downto 0));
+    end component barrelshifter;
+
 begin
-    and_res <= a and b;
-    or_res <= a or b;
-    fin_b <= b when ALUOp(2) = '0' else (not b);
-    add_ab <= std_logic_vector(unsigned('0' & a) + unsigned('0' & fin_b));
-    fin_add <= std_logic_vector(unsigned(add_ab) + unsigned'("" & ALUOp(2)));
-    lt_res <= x"00000001" when unsigned(a) < unsigned(b) else x"00000000";
-    with ALUOp(1 downto 0) select res_tmp <= and_res when "00",
-        or_res when "01",
-        fin_add(31 downto 0) when "10",
-        lt_res when others;
-    ovf <= fin_add(32);
-    res <= res_tmp;
-    zero <= '1' when unsigned(res_tmp) = 0 else '0';
+
+    -- ADD / SUB --
+    b_fin <= b when ALUOp(3)='0' else not(b);
+    adr_0 <= std_logic_vector(unsigned("0" & a) + unsigned("0" & b_fin));
+    adr_1 <= std_logic_vector(unsigned(adr_0) + unsigned'("" & ALUOp(3)));
+    a_add_sub_b <= adr_1(31 downto 0);
+    ovf <= adr_1(32);
+
+    -- BARRELSHIFTER --
+    BS: barrelshifter port map (a=>a, b=>b(4 downto 0), c=>ALUOp(3 downto 2), outp=>a_shift_b);
+
+    -- SLT / SLTU --
+    a_slt_ext <= a(31) when ALUOp(3)='0' else '0';
+    b_slt_ext <= b(31) when ALUOp(3)='0' else '0';
+    a_slt_tmp <= a_slt_ext & a;
+    b_slt_tmp <= b_slt_ext & b;
+    a_slt_b(31 downto 1) <= (others => '0');
+    a_slt_b(0) <= '1' when signed(a_slt_tmp) < signed(b_slt_tmp) else '0';
+
+    -- LOGIC GATES --
+    a_xor_b <= a xor b;
+    a_or_b <= a or b;
+    a_and_b <= a and b;
+
+    -- MUX --
+    with ALUOp(2 downto 0) select res <= 
+        a_add_sub_b when "000",
+        a_shift_b when "001",
+        a_slt_b when "010",
+        x"00000000" when "011", -- UNUSED FOR NOW; DEFAULTS TO 0 FOR UNUSED CODE
+        a_xor_b when "100",
+        a_shift_b when "101",
+        a_or_b when "110",
+        a_and_b when "111",
+        a_and_b when others;
+
+    -- ZERO FLAG --
+    zero <= '1' when res=x"00000000" else '0';
+
 end architecture rtl;
