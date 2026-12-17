@@ -127,7 +127,7 @@ Both memories are word-addressed using address bits `[9:2]`: byte addresses are 
 
 ## ALU
 
-The full specification, with the instruction encodings it is derived from and test vectors, is in [`ALU_spec.pdf`](ALU_spec.pdf).
+The full specification, with the instruction encodings it is derived from and test vectors, is in [`ALU_spec.pdf`](docs/specs/ALU_spec.pdf).
 
 ### Encoding
 
@@ -338,7 +338,7 @@ Expected PC trace: `00 → 14`, then `18 ↔ 1C` five times, then `20 → 24 →
 
 ### 2. `programs/alu_test.hex`: ALU, `beq`, `jalr`
 
-25 instructions that exercise every new ALU operation with values that tell the variants apart (signed vs unsigned, logical vs arithmetic shift), plus `beq`, `andi`, `ori` and a function call with `jal`/`jalr`. Source: `programs/alu_test.s`.
+25 instructions that exercise every new ALU operation with values that tell the variants apart (signed vs unsigned, logical vs arithmetic shift), plus `beq`, `andi`, `ori` and a function call with `jal`/`jalr`.
 
 | Address | Word | Instruction | Expected result |
 |---|---|---|---|
@@ -405,7 +405,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 │   └── testbenches/   self-checking testbenches
 ├── programs/          test programs (program.hex, alu_test.hex)
 ├── docs/images/       screenshots used in this README
-├── ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
+├── docs/specs/ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
 ├── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
 └── run_settings.sh    example environment setup for Questa and Vivado
 ```
@@ -425,7 +425,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 
 ## Roadmap
 
-- [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `ALU_spec.pdf`.
+- [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `docs/specs/ALU_spec.pdf`.
 - [ ] **All branches**: `blt`, `bge`, `bltu`, `bgeu`, with `branch = B and (zero xor funct3[0] xor funct3[2])`.
 - [ ] **Self-checking testbench for the full CPU** (compare register values after each test program).
 - [ ] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
