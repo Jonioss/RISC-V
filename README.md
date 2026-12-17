@@ -402,11 +402,11 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 .
 ├── src/
 │   ├── design/        VHDL sources (one entity per file)
-│   └── testbenches/   self-checking testbenches
+│   └── testbenches/   testbenches
 ├── programs/          test programs (program.hex, alu_test.hex)
 ├── docs/images/       screenshots used in this README
 ├── docs/specs/ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
-├── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
+└── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
 ```
 
 ---
