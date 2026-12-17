@@ -220,8 +220,6 @@ All testbenches are self-checking: they print one `FAIL` line per mismatch and a
 | Testbench | Checks |
 |---|---|
 | `tb_barrelshifter.vhd` | every shift amount in every mode (SLL, SRL, SRA) |
-| `tb_alu_control.vhd` | 36 cases: every instruction, including `addi` with a negative immediate and `srai` |
-| `tb_alu.vhd` | 30 edge cases + 2000 random tests of all ten operations against a `numeric_std` reference model |
 
 ### Vivado
 
