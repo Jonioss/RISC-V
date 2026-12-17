@@ -2,9 +2,9 @@
 
 A single-cycle processor for a subset of the **RV32I** instruction set, written in VHDL-2008 and built module by module following the single-cycle datapath of Patterson & Hennessy, *Computer Organization and Design – RISC-V Edition*, Chapter 4.
 
-The design runs real RISC-V machine code: a program is assembled into a `program.hex` file, loaded into instruction memory at the start of simulation, and executed one instruction per clock cycle.
+The design runs real RISC-V machine code: a program is assembled into a hex file, loaded into instruction memory at the start of simulation, and executed one instruction per clock cycle.
 
-**Status:** the single-cycle core works and passes the test program in simulation (Questa/ModelSim). Next steps are listed in the [Roadmap](#roadmap).
+**Status:** the single-cycle core runs both test programs correctly in simulation (Questa/ModelSim). The ALU supports every RV32I computational operation (add, sub, shifts, signed and unsigned compare, xor, or, and). Next steps are listed in the [Roadmap](#roadmap).
 
 ---
 
@@ -13,9 +13,10 @@ The design runs real RISC-V machine code: a program is assembled into a `program
 - [Supported instructions](#supported-instructions)
 - [Architecture](#architecture)
 - [Modules](#modules)
+- [ALU](#alu)
 - [Control signals](#control-signals)
 - [Getting started](#getting-started)
-- [Test program](#test-program)
+- [Test programs](#test-programs)
 - [Writing your own programs](#writing-your-own-programs)
 - [Repository structure](#repository-structure)
 - [Known limitations](#known-limitations)
@@ -26,12 +27,16 @@ The design runs real RISC-V machine code: a program is assembled into a `program
 
 ## Supported instructions
 
-16 instructions covering every RV32I instruction format (R, I, S, B, U, J):
+26 instructions covering every RV32I instruction format (R, I, S, B, U, J):
 
 | Format | Instructions | Operation |
 |---|---|---|
-| R | `add`, `sub`, `and`, `or`, `slt` | `rd = rs1 op rs2` |
-| I | `addi`, `andi`, `ori`, `slti` | `rd = rs1 op imm` |
+| R | `add`, `sub`, `and`, `or`, `xor` | `rd = rs1 op rs2` |
+| R | `sll`, `srl`, `sra` | `rd = rs1 shifted by rs2[4:0]` |
+| R | `slt`, `sltu` | `rd = (rs1 < rs2) ? 1 : 0`, signed / unsigned |
+| I | `addi`, `andi`, `ori`, `xori` | `rd = rs1 op imm` |
+| I | `slli`, `srli`, `srai` | `rd = rs1 shifted by shamt` |
+| I | `slti`, `sltiu` | `rd = (rs1 < imm) ? 1 : 0`, signed / unsigned |
 | I | `lw` | `rd = Mem[rs1 + imm]` |
 | I | `jalr` | `rd = PC + 4; PC = (rs1 + imm) & ~1` |
 | S | `sw` | `Mem[rs1 + imm] = rs2` |
@@ -100,7 +105,7 @@ Branches compare with a subtraction: `zero = 1` means `rs1 = rs2`. `beq` (funct3
 
 ## Modules
 
-All sources are in `src/`.
+Design sources are in `src/design/`, testbenches in `src/testbenches/`.
 
 | File | Entity | Description |
 |---|---|---|
@@ -111,25 +116,52 @@ All sources are in `src/`.
 | `reg_file.vhd` | `reg_file` | 32 × 32-bit registers, two asynchronous read ports, one synchronous write port. Writes to `x0` are ignored, so `x0` is always 0. |
 | `imm_gen.vhd` | `imm_gen` | Builds the 32-bit sign-extended immediate for I, S, B, U and J formats, based on the opcode. |
 | `control_unit.vhd` | `control_unit` | Main control: decodes the 7-bit opcode into the datapath control signals. |
-| `alu_control.vhd` | `alu_control` | Second-level ALU decoder: `ALUOp` + `funct3` + `instr[30]` + `instr[5]` → 4-bit ALU operation. |
-| `alu.vhd` | `alu` | 32-bit ALU: AND, OR, ADD, SUB, SLT. Outputs `res`, `zero`, `ovf` (carry out). |
+| `alu_control.vhd` | `alu_control` | Second-level ALU decoder: `ALUOp` + `funct3` + `instr[30]` + `instr[5]` → 4-bit ALU operation (see [ALU](#alu)). |
+| `alu.vhd` | `alu` | 32-bit ALU: add/sub, shifts, slt/sltu, xor, or, and. Outputs `res`, `zero`, `ovf` (carry out). |
+| `barrelshifter.vhd` | `barrelshifter` | 5-stage logarithmic shifter used by the ALU for SLL, SRL and SRA. |
 | `data_mem.vhd` | `data_mem` | Data memory, 256 words (1 KiB), synchronous write, asynchronous read (output is 0 when `MemRead = '0'`). |
 
 Both memories are word-addressed using address bits `[9:2]`: byte addresses are divided by 4, and only word-aligned accesses are supported.
 
-### ALU encoding
+---
 
-The ALU uses the Patterson & Hennessy encoding, where the 4 bits map to the ALU's internal structure (bit 2 = invert B and carry in 1, bits 1:0 = output select):
+## ALU
 
-| alu_ctrl | Operation | Used by |
-|---|---|---|
-| `0000` | AND | `and`, `andi` |
-| `0001` | OR | `or`, `ori` |
-| `0010` | ADD | `add`, `addi`, `lw`, `sw`, `jalr` |
-| `0110` | SUB | `sub`, `beq`, `bne` |
-| `0111` | SLT | `slt`, `slti` |
+The full specification, with the instruction encodings it is derived from and test vectors, is in [`ALU_spec.pdf`](ALU_spec.pdf).
 
-`ALUOp` from the main control: `00` = add (loads, stores, jalr), `01` = subtract (branches), `10` = decode from `funct3`/`funct7`. For `funct3 = 000`, `sub` is selected only when `instr[5] = 1` (R-type) **and** `instr[30] = 1`, so `addi` with a negative immediate is not decoded as `sub`.
+### Encoding
+
+| alu_ctrl | Operation | Result | Used by |
+|---|---|---|---|
+| `0000` | ADD | `a + b` | `add`, `addi`, `lw`, `sw`, `jalr` |
+| `1000` | SUB | `a - b` | `sub`, `beq`, `bne` |
+| `0001` | SLL | `a << b[4:0]` | `sll`, `slli` |
+| `0010` | SLT | `signed(a) < signed(b)` | `slt`, `slti` |
+| `1010` | SLTU | `unsigned(a) < unsigned(b)` | `sltu`, `sltiu` |
+| `0100` | XOR | `a xor b` | `xor`, `xori` |
+| `0101` | SRL | `a >> b[4:0]`, zeros in | `srl`, `srli` |
+| `1101` | SRA | `a >> b[4:0]`, sign bit in | `sra`, `srai` |
+| `0110` | OR | `a or b` | `or`, `ori` |
+| `0111` | AND | `a and b` | `and`, `andi` |
+
+Bits `alu_ctrl[2:0]` select the result (they drive the ALU's output multiplexer), and bit `alu_ctrl[3]` modifies it: subtract instead of add, arithmetic instead of logical right shift, unsigned instead of signed compare. For every operation except SLTU the code equals `funct7[5] & funct3`. SLTU uses `1010` instead of `0011` so that SLT and SLTU share one comparator.
+
+### Structure
+
+| Block | Implementation |
+|---|---|
+| Add / subtract | `b` or `not b` (selected by `alu_ctrl[3]`), one adder with carry-in = `alu_ctrl[3]` |
+| Shifter | `barrelshifter`: 5 stages shifting by 16, 8, 4, 2, 1, controlled by `b[4:0]`. Left shifts reverse the bit order before and after the stages. `c(1)` = arithmetic, `c(0)` = right |
+| Compare | 33-bit signed comparison; the extra bit is the sign bit for SLT and `0` for SLTU |
+| Logic | `a xor b`, `a or b`, `a and b` |
+| Output mux | selected by `alu_ctrl[2:0]`; the unused code `011` gives 0 |
+
+### ALU control
+
+`ALUOp` comes from the main control: `00` = add (loads, stores, `jalr`), `01` = branch compare, `10` = decode from `funct3`/`funct7`.
+
+- `ALUOp = 01`: `funct3` `00x` → SUB, `10x` → SLT, `11x` → SLTU (the ALU side of `blt`/`bge`/`bltu`/`bgeu` is ready; the branch logic in `top.vhd` currently handles only `beq`/`bne`).
+- `ALUOp = 10`: the operation follows `funct3`. `instr[30]` selects SUB only for R-type instructions (`instr[5] = 1`), so `addi` with a negative immediate is not decoded as `sub`, and selects SRA vs SRL for both `sra` and `srai`.
 
 ---
 
@@ -148,40 +180,60 @@ Generated by `control_unit.vhd` from the opcode (`instr[6:0]`):
 | `jalr` | `1100111` | 1 | 1 | 0 | 0 | `10` | `00` | 0 | 1 | 1 |
 | `lui` | `0110111` | 1 | 0 | 0 | 0 | `11` | `00` | 0 | 0 | 0 |
 
+The new ALU instructions need no changes here: they use the R-type and I-type opcodes, and the ALU control does the rest.
+
 ---
 
 ## Getting started
 
 ### Requirements
 
-One of:
-
 - **Questa / ModelSim** with VHDL-2008 support (the `Makefile` uses `vlib`, `vcom -2008`, `vsim`)
 - **Vivado** (simulation and synthesis)
 
-VHDL-2008 is required because `imem.vhd` uses `hread` on a `std_logic_vector`.
+VHDL-2008 is required: `imem.vhd` uses `hread` on a `std_logic_vector`, and the testbenches use `to_hstring` and `std.env.stop`.
 
 ### Questa / ModelSim
 
 Set up the tool paths (see `run_settings.sh` for an example), then from the repository root:
 
 ```bash
-make top      # compile all sources and open top in the GUI
-make dff      # compile and open only the PC register
-make clean    # remove work/, transcript, vsim.wlf
+make top            # compile all design sources and open top in the GUI
+make barrelshifter  # compile and run the barrel shifter testbench
+make clean          # remove work/, transcript, vsim.wlf
 ```
 
-In the simulator, drive `clk` with a clock, hold `rst = '1'` for the first cycle, then release it and run. Watch `pc_out`, `instr_out` and `alu_out`. `program.hex` must be in the directory the simulator runs from.
+`barrelshifter.vhd` must be compiled before `alu.vhd`, because the ALU instantiates it.
+
+In the simulator, drive `clk` with a clock, hold `rst = '1'` for the first cycle, then release it and run. Watch `pc_out`, `instr_out` and `alu_out`; set their radix to hexadecimal. To see the registers, add `/top/REGU/reg_arr` to the wave window.
+
+The program file is chosen with the `FILENAME` generic of `top` (default `program.hex`, relative to the directory the simulator runs from). To run the second test program without renaming files:
+
+```bash
+vsim -gFILENAME=programs/alu_test.hex -voptargs=+acc work.top
+```
+
+### Testbenches
+
+All testbenches are self-checking: they print one `FAIL` line per mismatch and a summary at the end.
+
+| Testbench | Checks |
+|---|---|
+| `tb_barrelshifter.vhd` | every shift amount in every mode (SLL, SRL, SRA) |
+| `tb_alu_control.vhd` | 36 cases: every instruction, including `addi` with a negative immediate and `srai` |
+| `tb_alu.vhd` | 30 edge cases + 2000 random tests of all ten operations against a `numeric_std` reference model |
 
 ### Vivado
 
-Add all files in `src/` as design sources and set their file type to **VHDL 2008**. Add `program.hex` to the project (or set the `FILENAME` generic of `top` to its absolute path), since Vivado looks for it relative to the simulation/synthesis run directory. Set `top` as the top module.
+Add all files in `src/design/` as design sources and set their file type to **VHDL 2008**. Add the program file to the project (or set the `FILENAME` generic of `top` to its absolute path), since Vivado looks for it relative to the simulation/synthesis run directory. Set `top` as the top module.
 
 ---
 
-## Test program
+## Test programs
 
-`program.hex` contains a 12-instruction program that uses every instruction format:
+### 1. `program.hex`: every instruction format
+
+A 12-instruction program that uses R, I, S, B, U and J instructions:
 
 | Address | Word | Instruction | Effect |
 |---|---|---|---|
@@ -198,17 +250,54 @@ Add all files in `src/` as design sources and set their file type to **VHDL 2008
 | `0x28` | `06300493` | `addi x9, x0, 99` | skipped by the jump (x9 stays 0) |
 | `0x2C` | `0000006F` | `jal x0, 0` | jumps to itself: end of program |
 
-### Expected trace
+Expected PC trace: `00 → 14`, then `18 ↔ 1C` five times, then `20 → 24 → 2C`, where it stays. If the PC never leaves the `18`/`1C` loop, check the branch logic; if it goes to `28` after `24`, check `jal`.
 
-| Cycle(s) | PC | alu_out | Notes |
+### 2. `programs/alu_test.hex`: ALU, `beq`, `jalr`
+
+25 instructions that exercise every new ALU operation with values that tell the variants apart (signed vs unsigned, logical vs arithmetic shift), plus `beq`, `andi`, `ori` and a function call with `jal`/`jalr`. Source: `programs/alu_test.s`.
+
+| Address | Word | Instruction | Expected result |
 |---|---|---|---|
-| 1–6 | `00` → `14` | 5, 3, 8, 2, 8, 8 | setup, store, load |
-| 7–16 | `18` ↔ `1C` | loop | 5 iterations; `bne` falls through when `alu_out = 0` (x6 − x1 = 0) |
-| 17 | `20` | – | `lui` (ALU not used) |
-| 18 | `24` | – | `jal`: next PC is `2C`, not `28` |
-| 19 → | `2C` | – | stays at `2C` forever |
+| `0x00` | `FF800093` | `addi x1, x0, -8` | x1 = `FFFFFFF8` (−8) |
+| `0x04` | `00300113` | `addi x2, x0, 3` | x2 = `00000003` |
+| `0x08` | `800001B7` | `lui x3, 0x80000` | x3 = `80000000` |
+| `0x0C` | `00211233` | `sll x4, x2, x2` | x4 = `00000018` (3 << 3) |
+| `0x10` | `01F11293` | `slli x5, x2, 31` | x5 = `80000000` |
+| `0x14` | `0020D333` | `srl x6, x1, x2` | x6 = `1FFFFFFF` (zeros in) |
+| `0x18` | `4020D3B3` | `sra x7, x1, x2` | x7 = `FFFFFFFF` (−8 >> 3 = −1) |
+| `0x1C` | `01F1D413` | `srli x8, x3, 31` | x8 = `00000001` |
+| `0x20` | `4041D493` | `srai x9, x3, 4` | x9 = `F8000000` (sign in) |
+| `0x24` | `0020A533` | `slt x10, x1, x2` | x10 = `00000001` (−8 < 3) |
+| `0x28` | `0020B5B3` | `sltu x11, x1, x2` | x11 = `00000000` (`FFFFFFF8` > 3) |
+| `0x2C` | `FFF0A613` | `slti x12, x1, -1` | x12 = `00000001` (−8 < −1) |
+| `0x30` | `FFF13693` | `sltiu x13, x2, -1` | x13 = `00000001` (3 < `FFFFFFFF`) |
+| `0x34` | `0020C733` | `xor x14, x1, x2` | x14 = `FFFFFFFB` |
+| `0x38` | `FFF0C793` | `xori x15, x1, -1` | x15 = `00000007` (not x1) |
+| `0x3C` | `C0000813` | `addi x16, x0, -1024` | x16 = `FFFFFC00` (imm bit 30 = 1, must stay ADD) |
+| `0x40` | `401108B3` | `sub x17, x2, x1` | x17 = `0000000B` (3 − (−8)) |
+| `0x44` | `00D50463` | `beq x10, x13, +8` | taken: skips `0x48` |
+| `0x48` | `06300913` | `addi x18, x0, 99` | skipped: x18 stays `00000000` |
+| `0x4C` | `00C009EF` | `jal x19, +12` | x19 = `00000050`, jump to `0x58` |
+| `0x50` | `00700A13` | `addi x20, x0, 7` | x20 = `00000007` (after the return) |
+| `0x54` | `0000006F` | `jal x0, 0` | end: stays here |
+| `0x58` | `0F00FA93` | `andi x21, x1, 0x0F0` | x21 = `000000F0` |
+| `0x5C` | `10016B13` | `ori x22, x2, 0x100` | x22 = `00000103` |
+| `0x60` | `00098067` | `jalr x0, 0(x19)` | return to `0x50` |
 
-If the PC never leaves the `18`/`1C` loop, check the branch logic; if it goes to `28` after `24`, check `jal`.
+Expected PC trace: `00 → 44` in steps of 4, then `4C → 58 → 5C → 60 → 50 → 54`, where it stays. `0x48` never appears (`beq` taken).
+
+What a wrong value points to:
+
+| Wrong register | Likely cause |
+|---|---|
+| x6 = x7 | SRL and SRA swapped, or shifter fill bit |
+| x4 or x5 bit-reversed | left-shift path of the shifter |
+| x10 = 0 or x12 = 0 | SLT compares unsigned |
+| x11 = 1 | SLTU compares signed |
+| x16 = `00000400` | `addi` decoded as `sub` (bit-30 rule in ALU control) |
+| x9 = `08000000` | `srai` decoded as `srli` |
+| x18 = 99 | `beq` not taken |
+| PC stuck or x20 = 0 | `jalr` |
 
 ---
 
@@ -216,7 +305,7 @@ If the PC never leaves the `18`/`1C` loop, check the branch logic; if it goes to
 
 1. Write RV32I assembly using only the [supported instructions](#supported-instructions).
 2. Assemble it, for example with [Ripes](https://github.com/mortbopet/Ripes) (choose a single-cycle RV32I processor, write the program in the editor, and copy the hex words from the executable-code view), or with the RISC-V GNU toolchain (`riscv64-unknown-elf-as -march=rv32i -mabi=ilp32`, then `riscv64-unknown-elf-objcopy -O binary` and a short script that prints each 4-byte little-endian word as 8 hex digits).
-3. Save the result as `program.hex`: **one 32-bit word per line, in hex, no `0x` prefix**, first line = address `0x00`.
+3. Save the result as a hex file: **one 32-bit word per line, in hex, no `0x` prefix**, first line = address `0x00`.
 4. Ripes also runs the program, so you can compare its register values with your simulation.
 
 The memory holds at most 256 instructions. End the program with `jal x0, 0` (an infinite loop) so the PC does not run into the `nop` padding.
@@ -227,20 +316,23 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 
 ```
 .
-├── src/              VHDL sources (one entity per file)
-├── program.hex       Test program loaded into instruction memory
-├── ALU_spec.pdf      Specification for the full RV32I ALU (next step)
-├── Makefile          Questa/ModelSim targets: top, dff, clean
-└── run_settings.sh   Example environment setup for Questa and Vivado
+├── src/
+│   ├── design/        VHDL sources (one entity per file)
+│   └── testbenches/   self-checking testbenches
+├── programs/          additional test programs (.s source + .hex)
+├── program.hex        default program loaded into instruction memory
+├── ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
+├── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
+└── run_settings.sh    example environment setup for Questa and Vivado
 ```
 
 ---
 
 ## Known limitations
 
-- **`slt`/`slti` compare unsigned.** The ALU uses `unsigned(a) < unsigned(b)`, so it behaves like `sltu`. Negative operands give the wrong result (e.g. `slt` of −1 and 1 returns 0).
 - **Word accesses only.** No `lb`, `lh`, `lbu`, `lhu`, `sb`, `sh`; addresses must be multiples of 4.
-- **Not implemented:** `auipc`, `xor`/`xori`, shifts, `sltu`/`sltiu`, `blt`/`bge`/`bltu`/`bgeu`, `fence`, `ecall`, `ebreak`, CSRs. Unknown opcodes behave as `nop`.
+- **Branches: `beq` and `bne` only.** The ALU and ALU control already support the compares for `blt`, `bge`, `bltu`, `bgeu`, but the branch condition in `top.vhd` uses only `funct3[0]`.
+- **Not implemented:** `auipc`, `fence`, `ecall`, `ebreak`, CSRs. Unknown opcodes behave as `nop`.
 - **Small memories:** 1 KiB instruction memory, 1 KiB data memory; address bits above bit 9 are ignored (addresses wrap).
 - **Memories use asynchronous read**, which maps to LUT RAM on an FPGA, not block RAM.
 - **No overflow handling**, as in the RISC-V specification; the ALU's `ovf` output is the carry out and is exported only for observation.
@@ -249,9 +341,10 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 
 ## Roadmap
 
-- [ ] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `ALU_spec.pdf` (encoding `alu_ctrl = funct7[5] & funct3`, with SLTU = `1010`).
+- [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `ALU_spec.pdf`.
+- [x] **Self-checking testbenches** for the barrel shifter, ALU and ALU control.
 - [ ] **All branches**: `blt`, `bge`, `bltu`, `bgeu`, with `branch = B and (zero xor funct3[0] xor funct3[2])`.
-- [ ] **Self-checking testbenches** for each module and for the full CPU.
+- [ ] **Self-checking testbench for the full CPU** (compare register values after each test program).
 - [ ] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
 - [ ] **5-stage pipeline** (IF, ID, EX, MEM, WB) with forwarding and hazard detection.
 - [ ] **FPGA**: run on the Digilent Arty Z7-20 (Zynq-7020) with memory-mapped LEDs and buttons.
