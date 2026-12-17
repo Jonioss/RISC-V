@@ -207,7 +207,7 @@ make clean          # remove work/, transcript, vsim.wlf
 
 In the simulator, drive `clk` with a clock, hold `rst = '1'` for the first cycle, then release it and run. Watch `pc_out`, `instr_out` and `alu_out`; set their radix to hexadecimal. To see the registers, add `/top/REGU/reg_arr` to the wave window.
 
-The program file is chosen with the `FILENAME` generic of `top` (default `program.hex`, relative to the directory the simulator runs from). To run the second test program without renaming files:
+The program file is chosen with the `FILENAME` generic of `top` (the default is set in `top.vhd`, relative to the directory the simulator runs from). To choose a program without editing the VHDL:
 
 ```bash
 vsim -gFILENAME=programs/alu_test.hex -voptargs=+acc work.top
@@ -223,7 +223,93 @@ Self-checking testbenches for all units coming soon.
 
 ### Vivado
 
-Add all files in `src/design/` as design sources and set their file type to **VHDL 2008**. Add the program file to the project (or set the `FILENAME` generic of `top` to its absolute path), since Vivado looks for it relative to the simulation/synthesis run directory. Set `top` as the top module.
+Tested with Vivado 2025.2 (simulator: XSim).
+
+**1. Create the project**
+
+1. *Create Project* → *RTL Project*. Part: `xc7z020clg400-1` (Zynq-7020, as on the Digilent Arty Z7-20), or choose the board directly if the Digilent board files are installed.
+2. *Add Sources* → *Add or create design sources* → add every file in `src/design/`.
+3. Select all sources → *Source File Properties* → set *Type* to **VHDL 2008**. Without this, `imem.vhd` does not compile.
+4. Right-click `top` → *Set as Top*.
+
+**2. Point the processor to a program**
+
+The simulator does not run from the repository root, so a relative path such as `programs/alu_test.hex` is not found. Either:
+
+- *Settings* → *Simulation* → *Elaboration* → *Generics/Parameters*: add `FILENAME` with the **absolute** path, e.g. `/home/<user>/RISC-V/programs/alu_test.hex`, or
+- add the `.hex` file as a simulation source (*Add Sources* → *Add or create simulation sources*). Vivado copies it into the simulation directory (`<project>.sim/sim_1/behav/xsim`), where the plain file name `alu_test.hex` works.
+
+Setting the path in Vivado keeps machine-specific paths out of the VHDL. If elaboration stops with
+
+```
+ERROR: [VRFC 10-2551] failed to open VHDL file '...alu_test.hex' in mode 'r'
+```
+
+the path is wrong: check it character by character (`ls` the exact path in a terminal).
+
+**3. Run the behavioral simulation**
+
+*Run Simulation* → *Run Behavioral Simulation*, then in the Tcl console:
+
+```tcl
+add_force {/top/clk} {0 0ns} {1 5ns} -repeat_every 10ns
+add_force {/top/rst} {1 0ns} {0 40ns}
+restart
+run 400ns
+```
+
+This gives a 100 MHz clock and holds reset for the first rising edges, so the PC starts at 0. Without a reset the PC stays `U`/`X` forever. To see internal signals (`pc`, `next_pc`, `alu_res`, the control signals), select `top` in the *Scope* window and drag signals from *Objects* into the wave window; set the radix of the buses to hexadecimal.
+
+`programs/alu_test.hex` in XSim: the PC goes `00 → 44`, `4C → 58 → 5C → 60 → 50`, and stays at `54` (`0x48` is skipped because `beq` is taken). `alu_out` shows the expected value of every instruction (see [Test programs](#test-programs)); `branch` is 1 only at `0x44`, `J` at the two `jal`s, `J_reg` at `jalr`.
+
+![Behavioral simulation of alu_test.hex in Vivado XSim](docs/images/vivado_sim_alu_test.png)
+
+**4. RTL schematic**
+
+*RTL Analysis* → *Open Elaborated Design* → *Schematic* shows the design as Vivado elaborates `top.vhd`: every instance (`PCU`, `PCU_ADD4`, `PCU_IMM`, `IMEMU`, `REGU`, `IMMU`, `CTRLU`, `ALUCTRLU`, `ALUU`, `DMEMU`) and the logic written directly in `top.vhd`:
+
+| Schematic cell | VHDL in `top.vhd` |
+|---|---|
+| `alu_b_i` (RTL_MUX) | `alu_b <= rd2 when ALUSrc = '0' else imm` |
+| `wb_data_i` (RTL_MUX, 4 inputs) | the `ResultSrc` write-back mux |
+| `branch0_i` (RTL_XOR) + `branch_i` (RTL_AND) | `branch <= B and (zero xor instr(12))` |
+| `next_pc1_i` (RTL_OR) | `J = '1' or branch = '1'` |
+| `next_pc_i`, `next_pc_i__0` (RTL_MUX) | the two levels of the `next_pc` conditional assignment |
+
+![RTL schematic of top in Vivado](docs/images/vivado_rtl_schematic.png)
+
+**5. Synthesis and implementation**
+
+Results for `top` with `programs/alu_test.hex` on the Zynq-7020 (`xc7z020clg400-1`), with a 15 ns clock constraint (66.7 MHz):
+
+| | Result |
+|---|---|
+| Setup (WNS) | +2.534 ns, 0 failing endpoints |
+| Hold (WHS) | +0.334 ns, 0 failing endpoints |
+| Estimated maximum clock | ≈ 80 MHz (1 / (15 ns − 2.534 ns)) |
+| LUT / LUTRAM / FF | 472 / 44 / 32 (under 1 % of the device) |
+| I/O | 99 of 125 (79 %) |
+| Total on-chip power | 0.148 W (0.105 W static, 0.043 W dynamic) |
+
+![Timing summary](docs/images/vivado_timing_summary.png)
+
+**Critical path.** All ten worst paths start and end at the program counter (`PCU/d_reg[9]` → `PCU/d_reg[31]`): this is the single-cycle loop itself. The PC addresses the instruction memory, the instruction addresses the register file (`RAMD32`, LUT RAM), `rd1` goes through the ALU, and the result comes back as the next PC. The path has 12 logic levels; of its 12.4 ns, only 2.4 ns is logic and 10.0 ns is routing. Pipelining would cut this loop into five shorter stages.
+
+![Ten worst setup paths](docs/images/vivado_timing_paths.png)
+
+![Critical path: register file → ALU logic → PC](docs/images/vivado_critical_path.png)
+
+**Reading the utilization.**
+
+- **32 flip-flops:** only the PC. The register file (32 × 32 bits, written on the clock edge, read asynchronously) is mapped to LUT RAM (`RAMD32`), not flip-flops.
+- **No data memory.** The instruction memory is a ROM whose contents are fixed at synthesis, and `alu_test.hex` contains no `lw` or `sw`. Vivado sees that `MemWrite` and `MemRead` can never be 1 and removes the data memory. A program with loads and stores gives a larger design; numbers for one program describe that program, not the processor in general.
+- **99 I/O:** the debug outputs `pc_out`, `instr_out`, `alu_out` (3 × 32) plus `ovf`, `clk`, `rst`. They are useful in simulation but take 79 % of the package pins and most of the dynamic power (I/O: 0.034 W of 0.043 W). For the board, `top` will be wrapped in a smaller top level that drives LEDs.
+
+![Utilization](docs/images/vivado_utilization.png)
+
+![Power](docs/images/vivado_power.png)
+
+![Placed design on the device](docs/images/vivado_device.png)
 
 ---
 
@@ -317,8 +403,8 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 ├── src/
 │   ├── design/        VHDL sources (one entity per file)
 │   └── testbenches/   self-checking testbenches
-├── programs/          additional test programs (.s source + .hex)
-├── program.hex        default program loaded into instruction memory
+├── programs/          test programs (program.hex, alu_test.hex)
+├── docs/images/       screenshots used in this README
 ├── ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
 ├── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
 └── run_settings.sh    example environment setup for Questa and Vivado
