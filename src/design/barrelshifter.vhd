@@ -2,6 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 
 entity barrelshifter is
+    -- FOR SLL / SRL / SRA INSTRUCTIONS --
     port(a: in std_logic_vector(31 downto 0);
         b: in std_logic_vector(4 downto 0);
         c: in std_logic_vector(1 downto 0);
@@ -10,9 +11,13 @@ end entity barrelshifter;
 
 architecture rtl of barrelshifter is
     
+    -- THE STAGES OF THE BARRELSHIFTER --
     signal a_lr, a_stage1, a_stage2, a_stage3, a_stage4, a_stage5: std_logic_vector(31 downto 0);
+
+    -- THE BIT TO FILL FOR ARITHMETIC SHIFT --
     signal fill: std_logic;
     
+    -- FUNCTION TO SHIFT A BY N BITS TO THE RIGHT (LOGICALLY) --
     function SHIFT(
         a: in std_logic_vector(31 downto 0);
         n: in natural;
@@ -24,6 +29,7 @@ architecture rtl of barrelshifter is
         return a_shifted;
     end function SHIFT;
 
+    -- FUNCTION TO REVERSE THE ORDER OF THE BITS OF A --
     function SWAP(
         a: in std_logic_vector(31 downto 0)
     ) return std_logic_vector is

@@ -8,6 +8,8 @@ entity control_unit is
 end entity control_unit;
 
 architecture rtl of control_unit is
+
+    -- OPCODES --
     constant R: std_logic_vector(6 downto 0) := "0110011";
     constant I: std_logic_vector(6 downto 0) := "0010011";
     constant LD: std_logic_vector(6 downto 0) := "0000011";
@@ -16,7 +18,9 @@ architecture rtl of control_unit is
     constant JL: std_logic_vector(6 downto 0) := "1101111";
     constant JLR: std_logic_vector(6 downto 0) := "1100111";
     constant LUI: std_logic_vector(6 downto 0) := "0110111";
+
 begin
+    -- PROCESS FOR DECODING THE INSTRUCTIONS --
     process(opcode) begin
         RegWrite <= '0';
         ALUSrc <= '0';

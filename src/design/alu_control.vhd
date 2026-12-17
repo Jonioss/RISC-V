@@ -24,7 +24,7 @@ architecture rtl of alu_control is
     constant ALU_SLTU: std_logic_vector(3 downto 0) := "1010";
 
 begin
-    -- ALU Control process --
+    -- ALU CONTROL PROCESS --
     process(ALUOp, funct3, funct7_5, op5) 
     begin
         case ALUOp is
