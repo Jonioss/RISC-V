@@ -198,12 +198,13 @@ VHDL-2008 is required: `imem.vhd` uses `hread` on a `std_logic_vector`, and the 
 Set up the tool paths, then from the repository root:
 
 ```bash
-make top            # compile all design sources and open top in the GUI
+make top            # compile all design sources and complete a run of tb_riscv testbench
 make barrelshifter  # compile and run the barrel shifter testbench
 make pc             # compile and run the program counter testbench
 make alu            # compile and run the ALU testbench
 make data_mem       # compile and run the data memory testbench
 make imem           # compile and run the instruction memory testbench
+make reg_file       # compile and run the register file testbench
 make clean          # remove work/, transcript, vsim.wlf
 ```
 
@@ -219,7 +220,7 @@ vsim -gFILENAME=programs/alu_test.hex -voptargs=+acc work.top
 
 ### Testbenches
 
-Self-checking testbench for top module.
+Self-checking testbench for top module, manual testbenches for the rest.
 
 | Testbench | Checks |
 |---|---|
