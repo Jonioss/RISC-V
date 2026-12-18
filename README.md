@@ -42,6 +42,7 @@ The design runs real RISC-V machine code: a program is assembled into a hex file
 | S | `sw`, `sb`, `sh` | `Mem[rs1 + imm] = rs2` |
 | B | `beq`, `bne` | `if (rs1 == / != rs2) PC = PC + imm` |
 | U | `lui` | `rd = imm << 12` |
+| U | `auipc`| `rd = PC + (imm << 12)` |
 | J | `jal` | `rd = PC + 4; PC = PC + imm` |
 
 Any other opcode is executed as a no-op (no register or memory write, PC + 4).
@@ -428,7 +429,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 - [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `docs/specs/ALU_spec.pdf`.
 - [ ] **All branches**: `blt`, `bge`, `bltu`, `bgeu`, with `branch = B and (zero xor funct3[0] xor funct3[2])`.
 - [x] **Self-checking testbench for the full CPU** (compare register values after each test program).
-- [ ] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
+- [x] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
 - [ ] **5-stage pipeline** (IF, ID, EX, MEM, WB) with forwarding and hazard detection.
 - [ ] **FPGA**: run on the Digilent Arty Z7-20 (Zynq-7020) with memory-mapped LEDs and buttons.
 
