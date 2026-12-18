@@ -200,6 +200,7 @@ Set up the tool paths, then from the repository root:
 ```bash
 make top            # compile all design sources and open top in the GUI
 make barrelshifter  # compile and run the barrel shifter testbench
+make pc             # compile and run the program counter testbench
 make clean          # remove work/, transcript, vsim.wlf
 ```
 
@@ -220,6 +221,7 @@ Self-checking testbenches for all units coming soon.
 | Testbench | Checks |
 |---|---|
 | `tb_barrelshifter.vhd` | every mode (SLL, SRL, SRA) |
+| `tb_pc.vhd` | count up and branch |
 
 ### Vivado
 
