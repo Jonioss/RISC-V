@@ -21,6 +21,12 @@ pc:
 	vcom -2008 src/design/adder.vhd src/design/dff.vhd src/testbenches/tb_pc.vhd
 	vsim -gui -voptargs=+acc work.tb_pc
 
+alu:
+	make clean
+	vlib work
+	vcom -2008 src/design/barrelshifter.vhd src/design/alu.vhd src/testbenches/tb_alu.vhd
+	vsim -gui -voptargs=+acc work.tb_alu
+
 top:
 	make clean
 	vlib work

@@ -222,6 +222,7 @@ Self-checking testbenches for all units coming soon.
 |---|---|
 | `tb_barrelshifter.vhd` | every mode (SLL, SRL, SRA) |
 | `tb_pc.vhd` | count up and branch |
+| `tb_alu.vhd` | all operations |
 
 ### Vivado
 
