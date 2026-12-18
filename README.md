@@ -219,7 +219,7 @@ vsim -gFILENAME=programs/alu_test.hex -voptargs=+acc work.top
 
 ### Testbenches
 
-Self-checking testbenches for all units coming soon.
+Self-checking testbench for top module.
 
 | Testbench | Checks |
 |---|---|
@@ -229,6 +229,7 @@ Self-checking testbenches for all units coming soon.
 | `tb_data_mem.vhd` | read and write to memory |
 | `tb_imem.vhd` | use incrementing pc to traverse all 256 instruction memory cells |
 | `tb_reg_file.vhd` | writes/reads to/from different registers |
+| `tb_riscv.vhd` | complete run of RISC-V with check of register value mismatch at the end |
 
 ### Vivado
 
@@ -379,7 +380,7 @@ Expected PC trace: `00 → 14`, then `18 ↔ 1C` five times, then `20 → 24 →
 
 Expected PC trace: `00 → 44` in steps of 4, then `4C → 58 → 5C → 60 → 50 → 54`, where it stays. `0x48` never appears (`beq` taken).
 
-### 4. `programs/imem_test.hex`: Instruction Memory
+### 3. `programs/imem_test.hex`: Instruction Memory
 
 256 instructions, used in `tb_imem.vhd` to test out the instruction memory's correctness in a testbench.
 

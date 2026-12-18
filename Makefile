@@ -48,5 +48,5 @@ reg_file:
 top:
 	make clean
 	vlib work
-	vcom -2008 src/design/barrelshifter.vhd src/design/adder.vhd src/design/alu_control.vhd src/design/alu.vhd src/design/control_unit.vhd src/design/data_mem.vhd src/design/dff.vhd src/design/imem.vhd src/design/imm_gen.vhd src/design/reg_file.vhd src/design/top.vhd
-	vsim -gui -voptargs=+acc work.top
+	vcom -2008 src/design/barrelshifter.vhd src/design/adder.vhd src/design/alu_control.vhd src/design/alu.vhd src/design/control_unit.vhd src/design/data_mem.vhd src/design/dff.vhd src/design/imem.vhd src/design/imm_gen.vhd src/design/reg_file.vhd src/design/top.vhd src/testbenches/tb_riscv.vhd
+	vsim -gui -voptargs=+acc work.tb_riscv
