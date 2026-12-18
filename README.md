@@ -61,13 +61,16 @@ flowchart LR
     IMEM --> IMM[Immediate<br/>generator]
     IMEM -->|funct3, funct7| ALUC[ALU<br/>control]
     CTRL -->|ALUOp| ALUC
-    RF -->|rd1| ALU
+    RF -->|rd1| MUXA((ALUSrcA))
+    PC -->|pc| MUXA
+    MUXA -->|a| ALU
     RF -->|rd2| MUXB((ALUSrc))
     IMM --> MUXB
-    MUXB --> ALU
+    MUXB -->|b| ALU
     ALUC -->|alu_ctrl| ALU
-    ALU -->|address| DMEM[Data<br/>memory]
+    ALU -->|address| DMEM[Data memory<br/>byte / half / word]
     RF -->|rd2| DMEM
+    IMEM -->|funct3| DMEM
     ALU --> WB((ResultSrc))
     DMEM --> WB
     IMM --> WB
@@ -76,8 +79,12 @@ flowchart LR
     IMM --> ADDI
     ADD4 --> WB
     WB -->|write data| RF
+    ALU -->|zero| BR{branch}
+    IMEM -->|funct3| BR
+    CTRL -->|B| BR
     ADD4 --> NPC((next PC))
     ADDI --> NPC
+    BR --> NPC
     ALU -->|jalr target| NPC
     NPC --> PC
 ```
@@ -86,21 +93,21 @@ flowchart LR
 
 | ResultSrc | Value | Used by |
 |---|---|---|
-| `00` | ALU result | R-type, I-type |
-| `01` | data memory | `lw` |
+| `00` | ALU result | R-type, I-type, `auipc` (ALU computes PC + imm) |
+| `01` | data memory | `lb`, `lh`, `lw`, `lbu`, `lhu` |
 | `10` | PC + 4 | `jal`, `jalr` |
 | `11` | immediate | `lui` |
 
 **Next PC:**
 
 ```
-branch  = B and (zero xor instr[12])        -- instr[12] = funct3[0]: beq / bne
+branch  = B and (zero xor instr[12] xor instr[14])   -- funct3[0], funct3[2]
 next_pc = (alu_res with bit 0 cleared)  if J_reg = 1     -- jalr
           PC + imm                      if J = 1 or branch = 1   -- jal, taken branch
           PC + 4                        otherwise
 ```
 
-Branches compare with a subtraction: `zero = 1` means `rs1 = rs2`. `beq` (funct3 = `000`) is taken when `zero = 1`, `bne` (funct3 = `001`) when `zero = 0`.
+`beq`/`bne` compare with a subtraction (`zero = 1` means `rs1 = rs2`), `blt`/`bge` with SLT and `bltu`/`bgeu` with SLTU (`zero = 1` means "not less than"). `funct3[0]` inverts the condition (`beq`↔`bne`, `blt`↔`bge`, `bltu`↔`bgeu`), and `funct3[2]` compensates for the different meaning of `zero` after SLT/SLTU.
 
 ---
 
