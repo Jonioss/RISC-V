@@ -44,7 +44,7 @@ begin
         imm when others;
     
     -- BRANCH LOGIC --
-    branch <= B and (zero xor instr(12));
+    branch <= B and (zero xor instr(12) xor instr(14));
 
     -- NEXT PC LOGIC --
     next_pc <= alu_res(31 downto 1) & '0' when J_reg = '1' else 
