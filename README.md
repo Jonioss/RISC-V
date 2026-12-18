@@ -40,7 +40,7 @@ The design runs real RISC-V machine code: a program is assembled into a hex file
 | I | `lw`, `lb`, `lh`, `lbu`, `lhu` | `rd = Mem[rs1 + imm]` |
 | I | `jalr` | `rd = PC + 4; PC = (rs1 + imm) & ~1` |
 | S | `sw`, `sb`, `sh` | `Mem[rs1 + imm] = rs2` |
-| B | `beq`, `bne` | `if (rs1 == / != rs2) PC = PC + imm` |
+| B | `beq`, `bne`, `blt`, `bge`, `bltu`, `bgeu` | `if (rs1 == / != rs2) PC = PC + imm` |
 | U | `lui` | `rd = imm << 12` |
 | U | `auipc`| `rd = PC + (imm << 12)` |
 | J | `jal` | `rd = PC + 4; PC = PC + imm` |
