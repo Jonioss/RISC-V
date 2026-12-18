@@ -415,7 +415,6 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 
 ## Known limitations
 
-- **Word accesses only.** No `lb`, `lh`, `lbu`, `lhu`, `sb`, `sh`; addresses must be multiples of 4.
 - **Branches: `beq` and `bne` only.** The ALU and ALU control already support the compares for `blt`, `bge`, `bltu`, `bgeu`, but the branch condition in `top.vhd` uses only `funct3[0]`.
 - **Not implemented:** `auipc`, `fence`, `ecall`, `ebreak`, CSRs. Unknown opcodes behave as `nop`.
 - **Small memories:** 1 KiB instruction memory, 1 KiB data memory; address bits above bit 9 are ignored (addresses wrap).
@@ -429,7 +428,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 - [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `docs/specs/ALU_spec.pdf`.
 - [ ] **All branches**: `blt`, `bge`, `bltu`, `bgeu`, with `branch = B and (zero xor funct3[0] xor funct3[2])`.
 - [x] **Self-checking testbench for the full CPU** (compare register values after each test program).
-- [ ] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
+- [~] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
 - [ ] **5-stage pipeline** (IF, ID, EX, MEM, WB) with forwarding and hazard detection.
 - [ ] **FPGA**: run on the Digilent Arty Z7-20 (Zynq-7020) with memory-mapped LEDs and buttons.
 
