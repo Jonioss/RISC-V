@@ -3,7 +3,7 @@ use ieee.std_logic_1164.all;
 
 entity control_unit is
     port (opcode: in std_logic_vector(6 downto 0);
-    RegWrite, ALUSrc, MemRead, MemWrite, B, J, J_reg: out std_logic;
+    RegWrite, ALUSrc, MemRead, MemWrite, B, J, J_reg, ALUSrcA: out std_logic;
     ResultSrc, ALUOp: out std_logic_vector(1 downto 0));
 end entity control_unit;
 
@@ -18,6 +18,7 @@ architecture rtl of control_unit is
     constant JL: std_logic_vector(6 downto 0) := "1101111";
     constant JLR: std_logic_vector(6 downto 0) := "1100111";
     constant LUI: std_logic_vector(6 downto 0) := "0110111";
+    constant AUIPC: std_logic_vector(6 downto 0) := "0010111";
 
 begin
     -- PROCESS FOR DECODING THE INSTRUCTIONS --
@@ -30,6 +31,7 @@ begin
         B <= '0';
         J <= '0';
         J_reg <= '0';
+        ALUSrcA <= '0';
         ALUOp <= "00";
 
         case opcode is
@@ -65,6 +67,10 @@ begin
             when LUI =>
                 RegWrite <= '1';
                 ResultSrc <= "11"; -- Immediate
+            when AUIPC =>
+                ALUSrcA <= '1'; -- choose pc for A instead of register
+                RegWrite <= '1';
+                ALUSrc <= '1';
             when others =>
                 null; -- Unsupported; behave as NOP
         end case;
