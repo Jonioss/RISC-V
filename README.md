@@ -37,9 +37,9 @@ The design runs real RISC-V machine code: a program is assembled into a hex file
 | I | `addi`, `andi`, `ori`, `xori` | `rd = rs1 op imm` |
 | I | `slli`, `srli`, `srai` | `rd = rs1 shifted by shamt` |
 | I | `slti`, `sltiu` | `rd = (rs1 < imm) ? 1 : 0`, signed / unsigned |
-| I | `lw` | `rd = Mem[rs1 + imm]` |
+| I | `lw`, `lb`, `lh`, `lbu`, `lhu` | `rd = Mem[rs1 + imm]` |
 | I | `jalr` | `rd = PC + 4; PC = (rs1 + imm) & ~1` |
-| S | `sw` | `Mem[rs1 + imm] = rs2` |
+| S | `sw`, `sb`, `sh` | `Mem[rs1 + imm] = rs2` |
 | B | `beq`, `bne` | `if (rs1 == / != rs2) PC = PC + imm` |
 | U | `lui` | `rd = imm << 12` |
 | J | `jal` | `rd = PC + 4; PC = PC + imm` |
