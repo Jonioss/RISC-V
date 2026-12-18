@@ -228,6 +228,7 @@ Self-checking testbenches for all units coming soon.
 | `tb_alu.vhd` | all operations |
 | `tb_data_mem.vhd` | read and write to memory |
 | `tb_imem.vhd` | use incrementing pc to traverse all 256 instruction memory cells |
+| `tb_reg_file.vhd` | writes/reads to/from different registers |
 
 ### Vivado
 

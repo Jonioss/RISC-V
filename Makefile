@@ -39,6 +39,12 @@ imem:
 	vcom -2008 src/design/imem.vhd src/testbenches/tb_imem.vhd
 	vsim -gui -voptargs=+acc work.tb_imem
 
+reg_file:
+	make clean
+	vlib work
+	vcom -2008 src/design/reg_file.vhd src/testbenches/tb_reg_file.vhd
+	vsim -gui -voptargs=+acc work.tb_reg_file
+
 top:
 	make clean
 	vlib work
