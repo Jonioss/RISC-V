@@ -5,9 +5,9 @@ use ieee.numeric_std.all;
 entity adder is
     -- ADDER: component to calculate next program counter
     port(pc, imm: in std_logic_vector(31 downto 0);
-    ctrl_add: in std_logic;
+    ctrl_add: in std_logic; -- if 0, add immediate to the program counter (branch) else add 4 (continue)
     pc_next: out std_logic_vector(31 downto 0);
-    ovf: out std_logic);
+    ovf: out std_logic); -- 1 if pc overflows
 end entity adder;
 
 architecture rtl of adder is
