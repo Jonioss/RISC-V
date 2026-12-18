@@ -32,7 +32,7 @@ begin
     alu_b <= rd2 when ALUSrc = '0' else imm;
     
     ALUU: entity work.alu port map(a=>rd1, b=>alu_b, ALUOp=>alu_ctrl, res=>alu_res, ovf=>ovf, zero=>zero);
-    DMEMU: entity work.data_mem port map(clk=>clk, MemWrite=>MemWrite, MemRead=>MemRead, addr=>alu_res, data_wr=>rd2, data_rd=>mem_rd);
+    DMEMU: entity work.data_mem port map(clk=>clk, MemWrite=>MemWrite, MemRead=>MemRead, addr=>alu_res, data_wr=>rd2, data_rd=>mem_rd, funct3=>instr(14 downto 12));
 
     -- WRITE-BACK MUX --
     with ResultSrc select wb_data <= alu_res when "00",
