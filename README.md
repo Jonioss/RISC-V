@@ -202,6 +202,7 @@ make top            # compile all design sources and open top in the GUI
 make barrelshifter  # compile and run the barrel shifter testbench
 make pc             # compile and run the program counter testbench
 make alu            # compile and run the ALU testbench
+make data_mem       # compile and run the data memory testbench
 make clean          # remove work/, transcript, vsim.wlf
 ```
 
@@ -224,6 +225,7 @@ Self-checking testbenches for all units coming soon.
 | `tb_barrelshifter.vhd` | every mode (SLL, SRL, SRA) |
 | `tb_pc.vhd` | count up and branch |
 | `tb_alu.vhd` | all operations |
+| `tb_data_mem.vhd` | read and write to memory |
 
 ### Vivado
 

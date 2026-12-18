@@ -27,6 +27,12 @@ alu:
 	vcom -2008 src/design/barrelshifter.vhd src/design/alu.vhd src/testbenches/tb_alu.vhd
 	vsim -gui -voptargs=+acc work.tb_alu
 
+data_mem:
+	make clean
+	vlib work
+	vcom -2008 src/design/data_mem.vhd src/testbenches/tb_data_mem.vhd
+	vsim -gui -voptargs=+acc work.tb_data_mem
+
 top:
 	make clean
 	vlib work
