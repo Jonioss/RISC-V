@@ -201,6 +201,7 @@ Set up the tool paths, then from the repository root:
 make top            # compile all design sources and open top in the GUI
 make barrelshifter  # compile and run the barrel shifter testbench
 make pc             # compile and run the program counter testbench
+make alu            # compile and run the ALU testbench
 make clean          # remove work/, transcript, vsim.wlf
 ```
 
