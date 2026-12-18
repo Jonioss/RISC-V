@@ -405,7 +405,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 ├── src/
 │   ├── design/        VHDL sources (one entity per file)
 │   └── testbenches/   testbenches
-├── programs/          test programs (program.hex, alu_test.hex)
+├── programs/          test programs (program.hex, alu_test.hex, imem_test.hex)
 ├── docs/images/       screenshots used in this README
 ├── docs/specs/ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
 └── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
@@ -428,7 +428,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 
 - [x] **Full RV32I ALU**: XOR, shifts (barrel shifter), SLTU, signed SLT, following `docs/specs/ALU_spec.pdf`.
 - [ ] **All branches**: `blt`, `bge`, `bltu`, `bgeu`, with `branch = B and (zero xor funct3[0] xor funct3[2])`.
-- [ ] **Self-checking testbench for the full CPU** (compare register values after each test program).
+- [x] **Self-checking testbench for the full CPU** (compare register values after each test program).
 - [ ] **Byte and halfword loads/stores** and `auipc`, completing RV32I.
 - [ ] **5-stage pipeline** (IF, ID, EX, MEM, WB) with forwarding and hazard detection.
 - [ ] **FPGA**: run on the Digilent Arty Z7-20 (Zynq-7020) with memory-mapped LEDs and buttons.
