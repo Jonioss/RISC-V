@@ -33,6 +33,12 @@ data_mem:
 	vcom -2008 src/design/data_mem.vhd src/testbenches/tb_data_mem.vhd
 	vsim -gui -voptargs=+acc work.tb_data_mem
 
+imem:
+	make clean
+	vlib work
+	vcom -2008 src/design/imem.vhd src/testbenches/tb_imem.vhd
+	vsim -gui -voptargs=+acc work.tb_imem
+
 top:
 	make clean
 	vlib work

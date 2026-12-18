@@ -203,6 +203,7 @@ make barrelshifter  # compile and run the barrel shifter testbench
 make pc             # compile and run the program counter testbench
 make alu            # compile and run the ALU testbench
 make data_mem       # compile and run the data memory testbench
+make imem           # compile and run the instruction memory testbench
 make clean          # remove work/, transcript, vsim.wlf
 ```
 
@@ -226,6 +227,7 @@ Self-checking testbenches for all units coming soon.
 | `tb_pc.vhd` | count up and branch |
 | `tb_alu.vhd` | all operations |
 | `tb_data_mem.vhd` | read and write to memory |
+| `tb_imem.vhd` | use incrementing pc to traverse all 256 instruction memory cells |
 
 ### Vivado
 
@@ -376,18 +378,9 @@ Expected PC trace: `00 → 14`, then `18 ↔ 1C` five times, then `20 → 24 →
 
 Expected PC trace: `00 → 44` in steps of 4, then `4C → 58 → 5C → 60 → 50 → 54`, where it stays. `0x48` never appears (`beq` taken).
 
-What a wrong value points to:
+### 4. `programs/imem_test.hex`: Instruction Memory
 
-| Wrong register | Likely cause |
-|---|---|
-| x6 = x7 | SRL and SRA swapped, or shifter fill bit |
-| x4 or x5 bit-reversed | left-shift path of the shifter |
-| x10 = 0 or x12 = 0 | SLT compares unsigned |
-| x11 = 1 | SLTU compares signed |
-| x16 = `00000400` | `addi` decoded as `sub` (bit-30 rule in ALU control) |
-| x9 = `08000000` | `srai` decoded as `srli` |
-| x18 = 99 | `beq` not taken |
-| PC stuck or x20 = 0 | `jalr` |
+256 instructions, used in `tb_imem.vhd` to test out the instruction memory's correctness in a testbench.
 
 ---
 
