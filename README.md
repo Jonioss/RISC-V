@@ -267,6 +267,7 @@ Self-checking testbench for top module, manual testbenches for the rest.
 | `tb_imem.vhd` | use incrementing pc to traverse all 256 instruction memory cells |
 | `tb_reg_file.vhd` | writes/reads to/from different registers |
 | `tb_riscv.vhd` | complete run of RISC-V with check of register value mismatch at the end |
+| `tb_riscv_v1_3.vhd` | a testbench to test instructions implemented in V1.3 (Byte / Halfword load/store, branches and auipc) |
 
 ### Vivado
 
@@ -420,6 +421,30 @@ Expected PC trace: `00 → 44` in steps of 4, then `4C → 58 → 5C → 60 → 
 ### 3. `programs/imem_test.hex`: Instruction Memory
 
 256 instructions, used in `tb_imem.vhd` to test out the instruction memory's correctness in a testbench.
+
+### 4. `programs/v1_3_test.hex`: V1.3 test - Byte / Halfword Load / Store, Conditional Branch, AUIPC
+
+Instructions to test out correct implementation of new instructions in v1.3.
+
+| Address | Word | Instruction | Expected result |
+|---|---|---|---|
+| `0x00` | `00000097` | `auipc x1, 0x0` | x1 = `00000000` (PC) |
+| `0x04` | `00001117` | `auipc x2, 0x1` | x2 = `00001004` (PC + 0x1000) |
+| `0x08` | `FFE00193` | `addi x3, x0, -2` | x3 = `FFFFFFFE` (−2) |
+| `0x0C` | `00300023` | `sb x3, 0(x0)` | byte 0 = `FE` (only the low byte) |
+| `0x10` | `00301123` | `sh x3, 2(x0)` | bytes 2–3 = `FFFE`, word 0 = `FFFE00FE` |
+| `0x14` | `00000203` | `lb x4, 0(x0)` | x4 = `FFFFFFFE` (sign extended) |
+| `0x18` | `00004283` | `lbu x5, 0(x0)` | x5 = `000000FE` (zero extended) |
+| `0x1C` | `00201303` | `lh x6, 2(x0)` | x6 = `FFFFFFFE` (sign extended) |
+| `0x20` | `00205383` | `lhu x7, 2(x0)` | x7 = `0000FFFE` (zero extended) |
+| `0x24` | `00002403` | `lw x8, 0(x0)` | x8 = `FFFE00FE` (byte 1 untouched) |
+| `0x28` | `00100493` | `addi x9, x0, 1` | x9 = `00000001` |
+| `0x2C` | `0034E463` | `bltu x9, x3, +8` | taken (1 < `FFFFFFFE` unsigned): skips `0x30` |
+| `0x30` | `06300513` | `addi x10, x0, 99` | skipped: x10 stays `00000000` |
+| `0x34` | `0091E463` | `bltu x3, x9, +8` | not taken (`FFFFFFFE` > 1 unsigned) |
+| `0x38` | `00100593` | `addi x11, x0, 1` | x11 = `00000001` (runs because `bltu` was not taken) |
+| `0x3C` | `00000617` | `auipc x12, 0x0` | x12 = `0000003C` (PC) |
+| `0x40` | `0000006F` | `jal x0, 0` | end: stays here |
 
 ---
 
