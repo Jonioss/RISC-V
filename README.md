@@ -424,7 +424,7 @@ Expected PC trace: `00 → 44` in steps of 4, then `4C → 58 → 5C → 60 → 
 
 ### 4. `programs/v1_3_test.hex`: V1.3 test - Byte / Halfword Load / Store, Conditional Branch, AUIPC
 
-Instructions to test out correct implementation of new instructions in v1.3.
+Self-checking. Instructions to test out correct implementation of new instructions in v1.3.
 
 | Address | Word | Instruction | Expected result |
 |---|---|---|---|

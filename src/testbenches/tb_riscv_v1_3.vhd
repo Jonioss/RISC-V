@@ -43,7 +43,7 @@ begin
     -- Stimulus --
     STIMULUS_PROC:
     process
-        alias regfile is <<signal .tb_ldst_bltu_auipc.UUT.REGU.reg_arr : reg_arr_type>>;
+        alias regfile is <<signal .tb_riscv_v1_3.UUT.REGU.reg_arr : reg_arr_type>>;
     begin
         rst <= '1';
         wait for (CLK_PERIOD/3);
