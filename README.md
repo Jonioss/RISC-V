@@ -155,7 +155,7 @@ Design sources are in `src/design/`, testbenches in `src/testbenches/`.
 | `alu_control.vhd` | `alu_control` | Second-level ALU decoder: `ALUOp` + `funct3` + `instr[30]` + `instr[5]` → 4-bit ALU operation (see [ALU](#alu)). |
 | `alu.vhd` | `alu` | 32-bit ALU: add/sub, shifts, slt/sltu, xor, or, and. Outputs `res`, `zero`, `ovf` (carry out). |
 | `barrelshifter.vhd` | `barrelshifter` | 5-stage logarithmic shifter used by the ALU for SLL, SRL and SRA. |
-| `data_mem.vhd` | `data_mem` | Data memory, 256 words (1 KiB), synchronous write, asynchronous read (output is 0 when `MemRead = '0'`). |
+| `data_mem.vhd` | `data_mem` | Data memory, 256 words (1 KiB), synchronous write, asynchronous read (output is 0 when `MemRead = '0'`), byte/halfword/word writes with byte enables, loads with sign/zero extension (funct3 input). |
 
 Both memories are word-addressed using address bits `[9:2]`: byte addresses are divided by 4, and only word-aligned accesses are supported.
 
@@ -196,7 +196,7 @@ Bits `alu_ctrl[2:0]` select the result (they drive the ALU's output multiplexer)
 
 `ALUOp` comes from the main control: `00` = add (loads, stores, `jalr`), `01` = branch compare, `10` = decode from `funct3`/`funct7`.
 
-- `ALUOp = 01`: `funct3` `00x` → SUB, `10x` → SLT, `11x` → SLTU (the ALU side of `blt`/`bge`/`bltu`/`bgeu` is ready; the branch logic in `top.vhd` currently handles only `beq`/`bne`).
+- `ALUOp = 01`: `funct3` `00x` → SUB, `10x` → SLT, `11x` → SLTU.
 - `ALUOp = 10`: the operation follows `funct3`. `instr[30]` selects SUB only for R-type instructions (`instr[5] = 1`), so `addi` with a negative immediate is not decoded as `sub`, and selects SRA vs SRL for both `sra` and `srai`.
 
 ---
@@ -466,7 +466,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 ├── src/
 │   ├── design/        VHDL sources (one entity per file)
 │   └── testbenches/   testbenches
-├── programs/          test programs (program.hex, alu_test.hex, imem_test.hex)
+├── programs/          test programs (program.hex, alu_test.hex, imem_test.hex, v1_3_test.hex)
 ├── docs/images/       screenshots used in this README
 ├── docs/specs/ALU_spec.pdf       ALU specification: encoding, decode rules, structure, test vectors
 └── Makefile           Questa/ModelSim targets: top, barrelshifter, clean
@@ -477,7 +477,7 @@ The memory holds at most 256 instructions. End the program with `jal x0, 0` (an 
 ## Known limitations
 
 - **Branches: `beq` and `bne` only.** The ALU and ALU control already support the compares for `blt`, `bge`, `bltu`, `bgeu`, but the branch condition in `top.vhd` uses only `funct3[0]`.
-- **Not implemented:** `auipc`, `fence`, `ecall`, `ebreak`, CSRs. Unknown opcodes behave as `nop`.
+- **Unknown opcodes:** They behave as `nop`.
 - **Small memories:** 1 KiB instruction memory, 1 KiB data memory; address bits above bit 9 are ignored (addresses wrap).
 - **Memories use asynchronous read**, which maps to LUT RAM on an FPGA, not block RAM.
 - **No overflow handling**, as in the RISC-V specification; the ALU's `ovf` output is the carry out and is exported only for observation.
