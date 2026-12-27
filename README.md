@@ -55,38 +55,66 @@ Every instruction completes in one clock cycle. State is updated on the rising e
 
 ```mermaid
 flowchart LR
-    PC[PC<br/>dff] --> IMEM[Instruction<br/>memory]
-    IMEM -->|opcode| CTRL[Control<br/>unit]
-    IMEM -->|rs1, rs2, rd| RF[Register<br/>file]
-    IMEM --> IMM[Immediate<br/>generator]
-    IMEM -->|funct3, funct7| ALUC[ALU<br/>control]
-    CTRL -->|ALUOp| ALUC
-    RF -->|rd1| MUXA((ALUSrcA))
-    PC -->|pc| MUXA
-    MUXA -->|a| ALU
-    RF -->|rd2| MUXB((ALUSrc))
-    IMM --> MUXB
-    MUXB -->|b| ALU
-    ALUC -->|alu_ctrl| ALU
-    ALU -->|address| DMEM[Data memory<br/>byte / half / word]
-    RF -->|rd2| DMEM
-    IMEM -->|funct3| DMEM
-    ALU --> WB((ResultSrc))
-    DMEM --> WB
-    IMM --> WB
-    PC --> ADD4[PC + 4]
-    PC --> ADDI[PC + imm]
-    IMM --> ADDI
-    ADD4 --> WB
-    WB -->|write data| RF
-    ALU -->|zero| BR{branch}
-    IMEM -->|funct3| BR
-    CTRL -->|B| BR
-    ADD4 --> NPC((next PC))
-    ADDI --> NPC
-    BR --> NPC
-    ALU -->|jalr target| NPC
-    NPC --> PC
+    rst([rst]) --> PC[PC]
+    clk([clk]) --> PC
+    clk --> RF
+    clk --> DMEM
+
+    PC -->|pc| IMEM[IMEM]
+    PC --> ADD4(("+ 4"))
+    PC --> ADDIMM(("+ imm"))
+    PC -->|1| MUXA[/"ALUSrcA mux"\]
+    PC --> pc_out([pc])
+
+    IMEM -->|instr| instr_out([instr])
+    IMEM -->|"instr[6:0]"| CTRL[Control Unit]
+    IMEM -->|"addr_rd1, addr_rd2, addr_wr"| RF[Register File]
+    IMEM --> IMMGEN[Immediate Generator]
+    IMEM -->|"[14:12], [30], [5]"| ALUCTRL[ALU Control]
+    IMEM -->|"[14]"| XOR1{{XOR}}
+    IMEM -->|"[12]"| XOR2{{XOR}}
+
+    CTRL -->|RegWrite| RF
+    CTRL -->|ALUSrcA| MUXA
+    CTRL -->|ALUSrc| MUXB[/"ALUSrc mux"\]
+    CTRL -->|ALUOp| ALUCTRL
+    CTRL -->|MemWrite, MemRead| DMEM[Data Memory]
+    CTRL -->|ResultSrc| WB[/"wb_data mux"\]
+    CTRL -->|B| AND{{AND}}
+    CTRL -->|J| OR{{OR}}
+    CTRL -->|J_reg| MUXJ[/"next PC mux 2"\]
+
+    IMMGEN -->|"imm (1)"| MUXB
+    IMMGEN -->|imm| ADDIMM
+    IMMGEN -->|"imm (11)"| WB
+
+    RF -->|"rd1 (0)"| MUXA
+    RF -->|"rd2 (0)"| MUXB
+    RF -->|"rd2 → data_wr"| DMEM
+
+    MUXA -->|A| ALU[ALU]
+    MUXB -->|B| ALU
+    ALUCTRL -->|alu_ctrl| ALU
+
+    ALU -->|"res → addr"| DMEM
+    ALU -->|"res (00)"| WB
+    ALU -->|"res (1)"| MUXJ
+    ALU -->|zero| XOR1
+    ALU --> alu_out([alu_out])
+    ALU --> ovf([ovf])
+
+    XOR1 --> XOR2
+    XOR2 --> AND
+    AND -->|branch| OR
+    OR --> MUXPC[/"next PC mux 1"\]
+    ADD4 -->|0| MUXPC
+    ADDIMM -->|1| MUXPC
+    MUXPC -->|0| MUXJ
+    MUXJ --> PC
+
+    DMEM -->|"data_rd (01)"| WB
+    ADD4 -->|"pc + 4 (10)"| WB
+    WB -->|"wb_data → wr_data"| RF
 ```
 
 **Write-back** (`ResultSrc`) selects what is written to `rd`:
