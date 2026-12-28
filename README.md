@@ -156,6 +156,7 @@ Design sources are in `src/design/`, testbenches in `src/testbenches/`.
 | `alu.vhd` | `alu` | 32-bit ALU: add/sub, shifts, slt/sltu, xor, or, and. Outputs `res`, `zero`, `ovf` (carry out). |
 | `barrelshifter.vhd` | `barrelshifter` | 5-stage logarithmic shifter used by the ALU for SLL, SRL and SRA. |
 | `data_mem.vhd` | `data_mem` | Data memory, 256 words (1 KiB), synchronous write, asynchronous read (output is 0 when `MemRead = '0'`), byte/halfword/word writes with byte enables, loads with sign/zero extension (funct3 input). |
+| `branch_logic_unit.vhd` | `branch_logic_unit` | Handles branches from within EX stage of pipeline, produces `taken` 1 if branch taken and `target` address for branch, and pushes to ID stage through the EX/MEM register. | 
 
 Both memories are word-addressed using address bits `[9:2]`: byte addresses are divided by 4.
 
