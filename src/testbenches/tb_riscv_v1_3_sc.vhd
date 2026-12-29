@@ -2,10 +2,10 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-entity tb_riscv_v1_3 is
+entity tb_riscv_v1_3_sc is
 end entity;
 
-architecture tb of tb_riscv_v1_3 is
+architecture tb of tb_riscv_v1_3_sc is
 
     -- RISC-V TOP --
     component top is
@@ -43,7 +43,7 @@ begin
     -- Stimulus --
     STIMULUS_PROC:
     process
-        alias regfile is <<signal .tb_riscv_v1_3.UUT.REGU.reg_arr : reg_arr_type>>;
+        alias regfile is <<signal .tb_riscv_v1_3_sc.UUT.REGU.reg_arr : reg_arr_type>>;
     begin
         rst <= '1';
         wait for (CLK_PERIOD/3);
