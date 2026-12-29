@@ -3,10 +3,11 @@ use ieee.std_logic_1164.all;
 
 entity top is
     -- TOP FUNCTION --
-    generic(FILENAME: string := "programs/alu_test.hex"); -- PROGRAM TO TEST
+    generic(FILENAME: string := "v2_0_test.hex"); -- PROGRAM TO TEST
     port(clk, rst: in std_logic; -- CLOCK, RESET SIGNALS
-    pc_out, instr_out, alu_out: out std_logic_vector(31 downto 0); -- DEBUG OUTPUTS
-    ovf: out std_logic); -- DEBUG OUTPUT OVERFLOW
+    --pc_out, instr_out, alu_out: out std_logic_vector(31 downto 0); -- DEBUG OUTPUTS
+    --ovf: out std_logic
+    dbg: out std_logic);
 end entity top;
 
 architecture rtl of top is
@@ -118,7 +119,7 @@ begin
     -- EX STAGE --
     PCU_IMM: entity work.adder port map(pc=>pc_2, imm=>imm_2, ctrl_add=>'0', pc_next=>addimm, ovf=>open);
     BLU: entity work.branch_logic_unit port map (J_reg=>J_reg_2, addimm=>addimm, J=>J_2, B=>B_2, f3_0=>funct3_2(0), f3_2=>funct3_2(2), zero=>zero, alu_res=>res(31 downto 1), taken=>taken, target=>target);
-    ALUU: entity work.alu port map(a=>alu_A, b=>alu_B, ALUOp=>alu_ctrl_2, res=>res, ovf=>ovf, zero=>zero);
+    ALUU: entity work.alu port map(a=>alu_A, b=>alu_B, ALUOp=>alu_ctrl_2, res=>res, ovf=>open, zero=>zero);
     alu_A <= pc_2 when ALUSrcA_2='1' else rd1_2;
     alu_B <= rd2_2 when ALUSrc_2='0' else imm_2;
 
@@ -186,9 +187,10 @@ begin
                                     imm_4 when others;
                                     
     -- DEBUG --
-    pc_out <= pc;
-    instr_out <= instr;
-    alu_out <= res;
+    dbg <= xor wb_data; -- vivado fails if there is no output
+--    pc_out <= pc;
+--    instr_out <= instr;
+--    alu_out <= res;
 
 end architecture rtl;
 

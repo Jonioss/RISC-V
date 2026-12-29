@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use work.riscv_pkg.all; 
 
 entity reg_file is
     -- REGISTER FILE: 32x32-BIT REGISTERS --
@@ -11,8 +12,9 @@ entity reg_file is
 end entity reg_file;
 
 architecture rtl of reg_file is
-    type reg_arr_type is array(0 to 31) of std_logic_vector(31 downto 0);
+    attribute ram_style : string;
     signal reg_arr: reg_arr_type := (others => (others => '0')); -- THE REGISTERS
+    attribute ram_style of reg_arr : signal is "distributed"; -- MAP REGISTERS TO LUTRAM
 begin
     -- REGISTER FILE IS CLOCKED --
     process(clk) begin

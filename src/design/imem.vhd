@@ -5,7 +5,7 @@ use std.textio.all;
 
 entity imem is
     -- INSTRUCTION MEMORY --
-    generic (FILENAME: string := "program.hex"); -- HEX FILE TO TEST OUT
+    generic (FILENAME: string := "v2_0_test.hex"); -- HEX FILE TO TEST OUT
     port (pc: in std_logic_vector(31 downto 0); -- PROGRAM COUNTER
     instr: out std_logic_vector(31 downto 0)); -- INSTRUCTION OUTPUT
 end;
